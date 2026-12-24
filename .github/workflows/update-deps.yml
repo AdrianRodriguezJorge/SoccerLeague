@@ -1,0 +1,27 @@
+name: Update dependencies
+on:
+  push:
+    branches: [fix/dependabot-alerts]
+    paths: [".github/workflows/update-deps.yml"]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm update --package-lock-only --ignore-scripts && (npm audit fix --package-lock-only --ignore-scripts || true) && (npm audit || true)
+        working-directory: backend
+      - run: npm update --package-lock-only --ignore-scripts && (npm audit fix --package-lock-only --ignore-scripts || true) && (npm audit || true)
+        working-directory: frontend
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "fix(deps): refresh lockfiles" && git push
+      - run: npm ci && npx prisma generate && npm run build
+        working-directory: backend
+      - run: npm ci && npm run build
+        working-directory: frontend
